@@ -5,7 +5,17 @@ public class Storage {
     public static final int MIN_VALUE = 0;
     public static final int MAX_VALUE = 100;
 
+    private final boolean logging;
+
     private int itemsNumber;
+
+    public Storage() {
+        this(false);
+    }
+
+    public Storage(boolean logging) {
+        this.logging = logging;
+    }
 
     public synchronized void add() {
 
@@ -44,7 +54,9 @@ public class Storage {
     }
 
     private void log(String message) {
-        System.out.println(Thread.currentThread().getName() + ": " + message);
+        if (logging) {
+            System.out.println(Thread.currentThread().getName() + ": " + message);
+        }
     }
 
     public synchronized int getItemsNumber() {
