@@ -4,16 +4,16 @@ public class Producer implements Runnable {
 
     private final Storage storage;
     private final int iterations;
-    private final boolean pauses;
+    private final boolean addDelay;
 
     public Producer(Storage storage, int iterations) {
         this(storage, iterations, false);
     }
 
-    public Producer(Storage storage, int iterations, boolean pauses) {
+    public Producer(Storage storage, int iterations, boolean addDelay) {
         this.storage    = storage;
         this.iterations = iterations;
-        this.pauses     = pauses;
+        this.addDelay     = addDelay;
     }
 
     @Override
@@ -23,7 +23,7 @@ public class Producer implements Runnable {
 
             storage.add();
 
-            if (pauses) {
+            if (addDelay) {
                 // for profiling: busy work (shows as Running) ...
                 long end = System.nanoTime() + 100_000_000L;
                 while (System.nanoTime() < end) {

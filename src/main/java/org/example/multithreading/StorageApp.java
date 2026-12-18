@@ -16,25 +16,25 @@ public class StorageApp implements ApplicationRunner {
     private static final int CONSUMERS = 2;
     private static final int CONSUMER_ITERATIONS = 460;
 
-    private final boolean logging;
-    private final boolean pauses;
+    private final boolean logThreadActivity;
+    private final boolean addDelay;
 
-    public StorageApp(@Value("${storage.logging:false}") boolean logging,
-                      @Value("${storage.pauses:false}") boolean pauses) {
-        this.logging = logging;
-        this.pauses  = pauses;
+    public StorageApp(@Value("${storage.logThreadActivity:false}") boolean logThreadActivity,
+                      @Value("${storage.addDelay:false}") boolean addDelay) {
+        this.logThreadActivity = logThreadActivity;
+        this.addDelay  = addDelay;
     }
 
     @Override
     public void run(ApplicationArguments args) throws InterruptedException {
 
-        Storage storage = new Storage(logging);
+        Storage storage = new Storage(logThreadActivity);
 
-        if (pauses) {
+        if (addDelay) {
             Thread.sleep(15000); // time to attach VisualVM
         }
 
-        run(storage, pauses);
+        run(storage, addDelay);
 
         System.out.println("Items in storage: " + storage.getItemsNumber());
 
@@ -44,14 +44,14 @@ public class StorageApp implements ApplicationRunner {
         run(storage, false);
     }
 
-    static void run(Storage storage, boolean pauses) throws InterruptedException {
+    static void run(Storage storage, boolean addDelay) throws InterruptedException {
 
         List<Thread> threads = new ArrayList<>();
 
         for (int i = 0; i < PRODUCERS; i++) {
             threads.add(
                     new Thread(
-                            new Producer(storage, PRODUCER_ITERATIONS, pauses), "producer-" + (i + 1)
+                            new Producer(storage, PRODUCER_ITERATIONS, addDelay), "producer-" + (i + 1)
                     )
             );
         }
@@ -59,7 +59,7 @@ public class StorageApp implements ApplicationRunner {
         for (int i = 0; i < CONSUMERS; i++) {
             threads.add(
                     new Thread(
-                            new Consumer(storage, CONSUMER_ITERATIONS, pauses), "consumer-" + (i + 1)
+                            new Consumer(storage, CONSUMER_ITERATIONS, addDelay), "consumer-" + (i + 1)
                     )
             );
         }
