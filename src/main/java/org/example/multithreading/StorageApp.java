@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 
 @Component
 public class StorageApp implements ApplicationRunner {
@@ -28,7 +29,7 @@ public class StorageApp implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws InterruptedException {
 
-        Storage storage = new Storage(logThreadActivity);
+        ItemStorage storage = logThreadActivity ? new LoggingStorage(new Storage()) : new Storage();
 
         if (addDelay) {
             Thread.sleep(15000); // time to attach VisualVM
@@ -40,18 +41,20 @@ public class StorageApp implements ApplicationRunner {
 
     }
 
-    static void run(Storage storage) throws InterruptedException {
+    static void run(ItemStorage storage) throws InterruptedException {
         run(storage, false);
     }
 
-    static void run(Storage storage, boolean addDelay) throws InterruptedException {
+    static void run(ItemStorage storage, boolean addDelay) throws InterruptedException {
+
+        CountDownLatch startSignal = new CountDownLatch(1);
 
         List<Thread> threads = new ArrayList<>();
 
         for (int i = 0; i < PRODUCERS; i++) {
             threads.add(
                     new Thread(
-                            new Producer(storage, PRODUCER_ITERATIONS, addDelay), "producer-" + (i + 1)
+                            new Producer(storage, PRODUCER_ITERATIONS, startSignal, addDelay), "producer-" + (i + 1)
                     )
             );
         }
@@ -59,7 +62,7 @@ public class StorageApp implements ApplicationRunner {
         for (int i = 0; i < CONSUMERS; i++) {
             threads.add(
                     new Thread(
-                            new Consumer(storage, CONSUMER_ITERATIONS, addDelay), "consumer-" + (i + 1)
+                            new Consumer(storage, CONSUMER_ITERATIONS, startSignal, addDelay), "consumer-" + (i + 1)
                     )
             );
         }
@@ -67,6 +70,9 @@ public class StorageApp implements ApplicationRunner {
         for (Thread thread : threads) {
             thread.start();
         }
+
+        startSignal.countDown();
+
         for (Thread thread : threads) {
             thread.join();
         }

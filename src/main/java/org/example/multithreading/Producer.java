@@ -1,23 +1,30 @@
 package org.example.multithreading;
 
+import java.util.concurrent.CountDownLatch;
+
 public class Producer implements Runnable {
 
-    private final Storage storage;
+    private final ItemStorage storage;
     private final int iterations;
+    private final CountDownLatch startSignal;
     private final boolean addDelay;
 
-    public Producer(Storage storage, int iterations) {
-        this(storage, iterations, false);
-    }
-
-    public Producer(Storage storage, int iterations, boolean addDelay) {
-        this.storage    = storage;
-        this.iterations = iterations;
-        this.addDelay     = addDelay;
+    public Producer(ItemStorage storage, int iterations, CountDownLatch startSignal, boolean addDelay) {
+        this.storage     = storage;
+        this.iterations  = iterations;
+        this.startSignal = startSignal;
+        this.addDelay    = addDelay;
     }
 
     @Override
     public void run() {
+
+        try {
+            startSignal.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
 
         for (int i = 0; i < iterations; i++) {
 
