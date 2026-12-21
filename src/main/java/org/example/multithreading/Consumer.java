@@ -28,7 +28,7 @@ public class Consumer implements Runnable {
 
         for (int i = 0; i < iterations; i++) {
 
-            storage.remove();
+            storage.removeItem();
 
             if (addDelay) {
                 // for profiling: busy work (shows as Running) ...

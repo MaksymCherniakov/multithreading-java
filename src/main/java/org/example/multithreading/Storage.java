@@ -8,7 +8,7 @@ public class Storage implements ItemStorage {
     private int itemsNumber;
 
     @Override
-    public synchronized void add() {
+    public synchronized void addItem() {
 
         while (itemsNumber == MAX_VALUE) {
             try {
@@ -25,7 +25,7 @@ public class Storage implements ItemStorage {
     }
 
     @Override
-    public synchronized void remove() {
+    public synchronized void removeItem() {
 
         while (itemsNumber == MIN_VALUE) {
             try {

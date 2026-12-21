@@ -19,16 +19,16 @@ public class LoggingStorage implements ItemStorage {
     }
 
     @Override
-    public void add() {
+    public void addItem() {
         log.info("add requested");
-        delegate.add();
+        delegate.addItem();
         log.info("added, items ~ {}", delegate.getItemsNumber());
     }
 
     @Override
-    public void remove() {
+    public void removeItem() {
         log.info("remove requested");
-        delegate.remove();
+        delegate.removeItem();
         log.info("removed, items ~ {}", delegate.getItemsNumber());
     }
 

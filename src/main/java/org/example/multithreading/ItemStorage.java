@@ -2,9 +2,9 @@ package org.example.multithreading;
 
 public interface ItemStorage {
 
-    void add();
+    void addItem();
 
-    void remove();
+    void removeItem();
 
     int getItemsNumber();
 

@@ -27,7 +27,7 @@ class StorageTest {
     void removeOnEmptyStorageShouldWaitUntilItemIsAdded() throws InterruptedException {
 
         Storage storage = new Storage();
-        Thread remover = new Thread(storage::remove);
+        Thread remover = new Thread(storage::removeItem);
 
         remover.start();
         waitUntilWaiting(remover);
@@ -35,7 +35,7 @@ class StorageTest {
         assertEquals(Storage.MIN_VALUE, storage.getItemsNumber());
         assertTrue(remover.isAlive());
 
-        storage.add();
+        storage.addItem();
         remover.join();
 
         assertEquals(Storage.MIN_VALUE, storage.getItemsNumber());
@@ -47,7 +47,7 @@ class StorageTest {
     void addOnFullStorageShouldWaitUntilItemIsRemoved() throws InterruptedException {
 
         Storage storage = fullStorage();
-        Thread adder = new Thread(storage::add);
+        Thread adder = new Thread(storage::addItem);
 
         adder.start();
         waitUntilWaiting(adder);
@@ -55,7 +55,7 @@ class StorageTest {
         assertEquals(Storage.MAX_VALUE, storage.getItemsNumber());
         assertTrue(adder.isAlive());
 
-        storage.remove();
+        storage.removeItem();
         adder.join();
 
         assertEquals(Storage.MAX_VALUE, storage.getItemsNumber());
@@ -67,7 +67,7 @@ class StorageTest {
     void waitingRemoveShouldStopWhenInterruptedAndNotChangeStorage() throws InterruptedException {
 
         Storage storage = new Storage();
-        Thread remover = new Thread(storage::remove);
+        Thread remover = new Thread(storage::removeItem);
 
         remover.start();
         waitUntilWaiting(remover);
@@ -92,7 +92,7 @@ class StorageTest {
 
         Storage storage = new Storage();
         for (int i = 0; i < Storage.MAX_VALUE; i++) {
-            storage.add();
+            storage.addItem();
         }
         return storage;
 
