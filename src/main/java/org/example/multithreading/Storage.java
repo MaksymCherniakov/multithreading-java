@@ -21,7 +21,7 @@ public class Storage implements ItemStorage {
 
         lock.writeLock().lockInterruptibly();
         try {
-            while (isFull()) {
+            while (itemsNumber == MAX_VALUE) {
                 notFull.await();
             }
 
@@ -42,7 +42,7 @@ public class Storage implements ItemStorage {
 
         lock.writeLock().lockInterruptibly();
         try {
-            while (isEmpty()) {
+            while (itemsNumber == MIN_VALUE) {
                 notEmpty.await();
             }
 

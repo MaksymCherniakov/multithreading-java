@@ -22,14 +22,14 @@ public class LoggingStorage implements ItemStorage {
     public void addItem() throws InterruptedException {
         log.info("add requested");
         delegate.addItem();
-        log.info("added, items ~ {}", delegate.getItemsNumber());
+        log.info("added, items ~ {}{}", delegate.getItemsNumber(), state());
     }
 
     @Override
     public void removeItem() throws InterruptedException {
         log.info("remove requested");
         delegate.removeItem();
-        log.info("removed, items ~ {}", delegate.getItemsNumber());
+        log.info("removed, items ~ {}{}", delegate.getItemsNumber(), state());
     }
 
     @Override
@@ -45,6 +45,16 @@ public class LoggingStorage implements ItemStorage {
     @Override
     public boolean isEmpty() {
         return delegate.isEmpty();
+    }
+
+    private String state() {
+        if (delegate.isFull()) {
+            return " (full)";
+        }
+        if (delegate.isEmpty()) {
+            return " (empty)";
+        }
+        return "";
     }
 
 }
