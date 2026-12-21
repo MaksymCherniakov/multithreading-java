@@ -2,8 +2,8 @@ package org.example.multithreading;
 
 public interface ItemStorage {
 
-    void addItem();
-    void removeItem();
+    void addItem() throws InterruptedException;
+    void removeItem() throws InterruptedException;
 
     int getItemsNumber();
 

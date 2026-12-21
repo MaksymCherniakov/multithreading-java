@@ -5,9 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StorageTest {
@@ -27,9 +29,8 @@ class StorageTest {
     void givenEmptyStorage_whenRemoveItem_thenWaitsUntilItemAdded() throws InterruptedException {
 
         Storage storage = new Storage();
-        Thread remover = new Thread(storage::removeItem);
+        Thread remover = startRemover(storage, new AtomicReference<>());
 
-        remover.start();
         waitUntilWaiting(remover);
 
         assertEquals(Storage.MIN_VALUE, storage.getItemsNumber());
@@ -47,9 +48,8 @@ class StorageTest {
     void givenFullStorage_whenAddItem_thenWaitsUntilItemRemoved() throws InterruptedException {
 
         Storage storage = fullStorage();
-        Thread adder = new Thread(storage::addItem);
+        Thread adder = startAdder(storage, new AtomicReference<>());
 
-        adder.start();
         waitUntilWaiting(adder);
 
         assertEquals(Storage.MAX_VALUE, storage.getItemsNumber());
@@ -64,23 +64,42 @@ class StorageTest {
 
     @Test
     @Timeout(value = 10, unit = TimeUnit.SECONDS)
-    void givenWaitingRemoveItem_whenInterrupted_thenStopsAndStorageUnchanged() throws InterruptedException {
+    void givenWaitingRemoveItem_whenInterrupted_thenThrowsInterruptedAndStorageUnchanged() throws InterruptedException {
 
         Storage storage = new Storage();
-        Thread remover = new Thread(storage::removeItem);
+        AtomicReference<InterruptedException> thrown = new AtomicReference<>();
+        Thread remover = startRemover(storage, thrown);
 
-        remover.start();
         waitUntilWaiting(remover);
         remover.interrupt();
         remover.join();
 
         assertFalse(remover.isAlive());
+        assertNotNull(thrown.get());
         assertEquals(Storage.MIN_VALUE, storage.getItemsNumber());
 
     }
 
     @Test
-    void givenEmptyStorage_whenFilledToMax_thenHoldsMaxValue() {
+    @Timeout(value = 10, unit = TimeUnit.SECONDS)
+    void givenWaitingAddItem_whenInterrupted_thenThrowsInterruptedAndStorageUnchanged() throws InterruptedException {
+
+        Storage storage = fullStorage();
+        AtomicReference<InterruptedException> thrown = new AtomicReference<>();
+        Thread adder = startAdder(storage, thrown);
+
+        waitUntilWaiting(adder);
+        adder.interrupt();
+        adder.join();
+
+        assertFalse(adder.isAlive());
+        assertNotNull(thrown.get());
+        assertEquals(Storage.MAX_VALUE, storage.getItemsNumber());
+
+    }
+
+    @Test
+    void givenEmptyStorage_whenFilledToMax_thenHoldsMaxValue() throws InterruptedException {
 
         Storage storage = fullStorage();
 
@@ -99,7 +118,7 @@ class StorageTest {
     }
 
     @Test
-    void givenFilledStorage_whenCheckState_thenIsFullAndNotEmpty() {
+    void givenFilledStorage_whenCheckState_thenIsFullAndNotEmpty() throws InterruptedException {
 
         Storage storage = fullStorage();
 
@@ -109,7 +128,7 @@ class StorageTest {
     }
 
     @Test
-    void givenStorageWithOneItem_whenCheckState_thenIsNeitherEmptyNorFull() {
+    void givenStorageWithOneItem_whenCheckState_thenIsNeitherEmptyNorFull() throws InterruptedException {
 
         Storage storage = new Storage();
         storage.addItem();
@@ -119,13 +138,41 @@ class StorageTest {
 
     }
 
-    private Storage fullStorage() {
+    private Storage fullStorage() throws InterruptedException {
 
         Storage storage = new Storage();
         for (int i = 0; i < Storage.MAX_VALUE; i++) {
             storage.addItem();
         }
         return storage;
+
+    }
+
+    private Thread startRemover(Storage storage, AtomicReference<InterruptedException> thrown) {
+
+        Thread thread = new Thread(() -> {
+            try {
+                storage.removeItem();
+            } catch (InterruptedException e) {
+                thrown.set(e);
+            }
+        });
+        thread.start();
+        return thread;
+
+    }
+
+    private Thread startAdder(Storage storage, AtomicReference<InterruptedException> thrown) {
+
+        Thread thread = new Thread(() -> {
+            try {
+                storage.addItem();
+            } catch (InterruptedException e) {
+                thrown.set(e);
+            }
+        });
+        thread.start();
+        return thread;
 
     }
 

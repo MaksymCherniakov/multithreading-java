@@ -1,8 +1,13 @@
 package org.example.multithreading;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.concurrent.CountDownLatch;
 
 public class Producer implements Runnable {
+
+    private static final Logger log = LoggerFactory.getLogger(Producer.class);
 
     private final ItemStorage storage;
     private final int iterations;
@@ -19,33 +24,30 @@ public class Producer implements Runnable {
     @Override
     public void run() {
 
+        int done = 0;
+
         try {
             startSignal.await();
+
+            for (; done < iterations; done++) {
+
+                storage.addItem();
+
+                if (addDelay) {
+                    // for profiling: busy work (shows as Running) ...
+                    long end = System.nanoTime() + 100_000_000L;
+                    while (System.nanoTime() < end) {
+                        // spin
+                    }
+
+                    // ... followed by a pause (shows as Sleeping)
+                    Thread.sleep(100);
+                }
+
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return;
-        }
-
-        for (int i = 0; i < iterations; i++) {
-
-            storage.addItem();
-
-            if (addDelay) {
-                // for profiling: busy work (shows as Running) ...
-                long end = System.nanoTime() + 100_000_000L;
-                while (System.nanoTime() < end) {
-                    // spin
-                }
-
-                // ... followed by a pause (shows as Sleeping)
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-            }
-
+            log.warn("interrupted after {} of {} iterations", done, iterations);
         }
 
     }
