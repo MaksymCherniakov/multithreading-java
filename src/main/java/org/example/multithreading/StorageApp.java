@@ -1,21 +1,30 @@
 package org.example.multithreading;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 @Component
 public class StorageApp implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(StorageApp.class);
 
     private static final int PRODUCERS = 10;
     private static final int PRODUCER_ITERATIONS = 100;
     private static final int CONSUMERS = 2;
     private static final int CONSUMER_ITERATIONS = 460;
+
+    private static final int CORE_POOL_SIZE = CONSUMERS;
+    private static final int MAX_POOL_SIZE = PRODUCERS + CONSUMERS;
+    private static final long KEEP_ALIVE_SECONDS = 5;
 
     private final boolean logThreadActivity;
     private final boolean addDelay;
@@ -49,33 +58,30 @@ public class StorageApp implements ApplicationRunner {
 
         CountDownLatch startSignal = new CountDownLatch(1);
 
-        List<Thread> threads = new ArrayList<>();
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+                CORE_POOL_SIZE, MAX_POOL_SIZE, KEEP_ALIVE_SECONDS, TimeUnit.SECONDS,
+                new SynchronousQueue<>());
 
         for (int i = 0; i < PRODUCERS; i++) {
-            threads.add(
-                    new Thread(
-                            new Producer(storage, PRODUCER_ITERATIONS, startSignal, addDelay), "producer-" + (i + 1)
-                    )
+            executor.execute(
+                    new Producer(storage, PRODUCER_ITERATIONS, startSignal, addDelay)
             );
         }
 
         for (int i = 0; i < CONSUMERS; i++) {
-            threads.add(
-                    new Thread(
-                            new Consumer(storage, CONSUMER_ITERATIONS, startSignal, addDelay), "consumer-" + (i + 1)
-                    )
+            executor.execute(
+                    new Consumer(storage, CONSUMER_ITERATIONS, startSignal, addDelay)
             );
-        }
-
-        for (Thread thread : threads) {
-            thread.start();
         }
 
         startSignal.countDown();
 
-        for (Thread thread : threads) {
-            thread.join();
-        }
+        executor.shutdown();
+        executor.awaitTermination(1, TimeUnit.MINUTES);
+
+        log.info("pool finished: largestPoolSize={}, completedTasks={}",
+                executor.getLargestPoolSize(), executor.getCompletedTaskCount());
+
     }
 
 }

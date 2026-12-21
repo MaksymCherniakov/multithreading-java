@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class Consumer implements Runnable {
 
@@ -29,6 +30,9 @@ public class Consumer implements Runnable {
         try {
             startSignal.await();
 
+            long start = System.nanoTime();
+            log.debug("started, {} iterations", iterations);
+
             for (; done < iterations; done++) {
 
                 storage.removeItem();
@@ -45,6 +49,8 @@ public class Consumer implements Runnable {
                 }
 
             }
+
+            log.info("finished {} iterations in {} ms", done, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("interrupted after {} of {} iterations", done, iterations);
