@@ -46,4 +46,14 @@ public class Storage implements ItemStorage {
         return itemsNumber;
     }
 
+    @Override
+    public synchronized boolean isFull() {
+        return itemsNumber == MAX_VALUE;
+    }
+
+    @Override
+    public synchronized boolean isEmpty() {
+        return itemsNumber == MIN_VALUE;
+    }
+
 }

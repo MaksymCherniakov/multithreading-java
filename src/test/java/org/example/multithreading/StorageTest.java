@@ -14,7 +14,7 @@ class StorageTest {
 
     @RepeatedTest(15)
     @Timeout(value = 10, unit = TimeUnit.SECONDS)
-    void storageShouldContain80ItemsAfterAllThreadsFinish() throws InterruptedException {
+    void givenProducersAndConsumers_whenAllThreadsFinish_thenStorageContains80Items() throws InterruptedException {
         Storage storage = new Storage();
 
         StorageApp.run(storage);
@@ -24,7 +24,7 @@ class StorageTest {
 
     @Test
     @Timeout(value = 10, unit = TimeUnit.SECONDS)
-    void removeOnEmptyStorageShouldWaitUntilItemIsAdded() throws InterruptedException {
+    void givenEmptyStorage_whenRemoveItem_thenWaitsUntilItemAdded() throws InterruptedException {
 
         Storage storage = new Storage();
         Thread remover = new Thread(storage::removeItem);
@@ -44,7 +44,7 @@ class StorageTest {
 
     @Test
     @Timeout(value = 10, unit = TimeUnit.SECONDS)
-    void addOnFullStorageShouldWaitUntilItemIsRemoved() throws InterruptedException {
+    void givenFullStorage_whenAddItem_thenWaitsUntilItemRemoved() throws InterruptedException {
 
         Storage storage = fullStorage();
         Thread adder = new Thread(storage::addItem);
@@ -64,7 +64,7 @@ class StorageTest {
 
     @Test
     @Timeout(value = 10, unit = TimeUnit.SECONDS)
-    void waitingRemoveShouldStopWhenInterruptedAndNotChangeStorage() throws InterruptedException {
+    void givenWaitingRemoveItem_whenInterrupted_thenStopsAndStorageUnchanged() throws InterruptedException {
 
         Storage storage = new Storage();
         Thread remover = new Thread(storage::removeItem);
@@ -80,11 +80,42 @@ class StorageTest {
     }
 
     @Test
-    void storageShouldHoldMaxValueAfterFilling() {
+    void givenEmptyStorage_whenFilledToMax_thenHoldsMaxValue() {
 
         Storage storage = fullStorage();
 
         assertEquals(Storage.MAX_VALUE, storage.getItemsNumber());
+
+    }
+
+    @Test
+    void givenNewStorage_whenCheckState_thenIsEmptyAndNotFull() {
+
+        Storage storage = new Storage();
+
+        assertTrue(storage.isEmpty());
+        assertFalse(storage.isFull());
+
+    }
+
+    @Test
+    void givenFilledStorage_whenCheckState_thenIsFullAndNotEmpty() {
+
+        Storage storage = fullStorage();
+
+        assertTrue(storage.isFull());
+        assertFalse(storage.isEmpty());
+
+    }
+
+    @Test
+    void givenStorageWithOneItem_whenCheckState_thenIsNeitherEmptyNorFull() {
+
+        Storage storage = new Storage();
+        storage.addItem();
+
+        assertFalse(storage.isEmpty());
+        assertFalse(storage.isFull());
 
     }
 

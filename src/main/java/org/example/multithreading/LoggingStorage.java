@@ -37,4 +37,14 @@ public class LoggingStorage implements ItemStorage {
         return delegate.getItemsNumber();
     }
 
+    @Override
+    public boolean isFull() {
+        return delegate.isFull();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return delegate.isEmpty();
+    }
+
 }
