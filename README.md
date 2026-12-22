@@ -1,3 +1,20 @@
+## Task 6.3 (ExecutorService, Future with timeout)
+
+Package `org.example.multithreading.futures`. A `ThreadPoolExecutor` with 4 threads runs
+5 `ComputationTask`s; each sleeps a random 1-6 s and returns `taskId * 10`. The main thread
+waits for each `Future` with `get(3, SECONDS)` and cancels it with `cancel(true)` on
+`TimeoutException`. After each task it logs `active` (`getActiveCount()`), `completed`
+(`getCompletedTaskCount()`) and `canceled` (counted manually).
+
+```
+./mvnw spring-boot:run           # prints e.g. "Results: {2=20, 3=30, 4=40, 5=50}, canceled: 1"
+```
+
+The 3 s timeout starts when `get()` is called, not when the task starts. Futures are
+waited for one after another, so later tasks keep running while earlier ones are awaited
+and a 5-6 s task can still finish in time. Task 5 starts only when one of the 4 threads
+is free.
+
 ## Profiling results (VisualVM)
 
 ### Task 6.2 (ThreadPoolExecutor, ReadWriteLock)
@@ -21,10 +38,12 @@ Thread dump: [threaddump](docs/profiling/task_6_2/threaddump-1797882039477.tdump
 
 ```
 ./mvnw test                      # 15 repeated runs, storage must end with 80 items
-./mvnw spring-boot:run           # prints "Items in storage: 80"
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--app.task=storage   # prints "Items in storage: 80"
 ```
 
 Switches (`application.properties` or command line):
+
+- `--app.task=futures|storage` selects the task to run (default `futures`)
 
 - `--storage.logThreadActivity=true` logs every add/remove (decorator `LoggingStorage`)
 - `--storage.addDelay=true` waits 15 s before start (time to attach VisualVM) and adds
