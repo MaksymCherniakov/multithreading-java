@@ -1,3 +1,32 @@
+## Task 6.4 (stock market simulation)
+
+Package `org.example.multithreading.stockmarket`, no `synchronized`. Several `Broker`s (one pool
+thread each) buy and sell `Stock`s on a `StockMarket`; a `MarketEvents` thread adds random crises
+(all prices x0.7-0.9) and positive news (one price x1.05-1.15).
+
+- `Stock`: price and shares on offer behind a `ReentrantLock`; a purchase raises the price, a sale lowers it.
+- `StockMarket`: index = average price, recalculated after every trade and event
+  (`updateIndex()` under a lock). When it falls 20% below its start value (`isMarketCrashed()`)
+  trading is suspended (`AtomicBoolean`) and brokers stop. The pool is stopped when all brokers are done.
+- `Broker`: random number of transactions within a time period; strategy (aggressive / conservative),
+  balance, portfolio and trade history. A `CountDownLatch` starts everyone at once, another one
+  signals that all brokers are done.
+- Every trade, price change, event and index update is logged.
+
+```
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--app.task=stockmarket
+```
+
+Switches (`application.properties` or command line):
+
+- `--market.virtualThreads=true` runs brokers on virtual threads instead of a fixed `ThreadPoolExecutor`
+  (threads are named `market-N`)
+- `--market.addDelay=true` waits 15 s before start (time to attach VisualVM) and makes the run longer (60 s)
+- `--market.crisisChance=0` turns crises off (default 0.2 per event), useful for a long profiling run
+
+VisualVM screenshots for this task are not added yet (`docs/profiling/task_6_4/`). Note that the
+Threads tab does not list virtual threads, so profile with the default platform threads.
+
 ## Task 6.3 (ExecutorService, Future with timeout)
 
 Package `org.example.multithreading.futures`. A `ThreadPoolExecutor` with 4 threads runs

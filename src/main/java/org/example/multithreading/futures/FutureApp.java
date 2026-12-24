@@ -66,7 +66,9 @@ public class FutureApp implements ApplicationRunner {
 
             tasks.add(task);
 
-            futures.add(executor.submit(task));
+            futures.add(
+                    executor.submit(task)
+            );
 
         }
 
