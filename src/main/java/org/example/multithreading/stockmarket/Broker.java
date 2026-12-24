@@ -53,9 +53,7 @@ public class Broker implements Runnable {
 
         try {
 
-            while (transactions < planned
-                    && System.nanoTime() < deadline
-                    && !stockMarket.isTradingSuspended()) {
+            while (transactions < planned && System.nanoTime() < deadline && !stockMarket.isTradingSuspended()) {
 
                 trade();
 

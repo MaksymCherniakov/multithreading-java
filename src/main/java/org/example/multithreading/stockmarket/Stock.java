@@ -25,14 +25,9 @@ public class Stock {
         this.availableShares = availableShares;
     }
 
-    /**
-     * Buys {@code quantity} shares at the current price. Rejected (empty result) when there are not
-     * enough shares on offer or the cost would exceed {@code maxCost}. A purchase raises the price.
-     */
     public Optional<PriceChange> buy(int quantity, double maxCost) {
 
         lock.lock();
-
         try {
 
             if (quantity <= 0 || quantity > availableShares || price * quantity > maxCost) {
@@ -55,7 +50,6 @@ public class Stock {
     public Optional<PriceChange> sell(int quantity) {
 
         lock.lock();
-
         try {
 
             if (quantity <= 0) {
@@ -80,11 +74,13 @@ public class Stock {
 
         lock.lock();
         try {
+
             double oldPrice = price;
 
             price = Math.max(MIN_PRICE, oldPrice * factor);
 
             return new PriceChange(oldPrice, price);
+
         } finally {
             lock.unlock();
         }

@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,11 @@ public class FutureApp implements ApplicationRunner {
     private static final long TIMEOUT_SECONDS = 3;
 
     public record FutureResults(Map<Integer, Integer> results, int canceled) {
+
+        public FutureResults {
+            results = Collections.unmodifiableMap(new LinkedHashMap<>(results));
+        }
+
     }
 
     @Override
@@ -81,26 +87,9 @@ public class FutureApp implements ApplicationRunner {
             for (int i = 0; i < futures.size(); i++) {
 
                 int taskId = tasks.get(i).getTaskId();
-                Future<Integer> future = futures.get(i);
 
-                try {
-
-                    int result = future.get(timeoutMillis, TimeUnit.MILLISECONDS);
-
-                    results.put(taskId, result);
-
-                    log.info("task {} result: {}", taskId, result);
-
-                } catch (TimeoutException e) {
-
-                    future.cancel(true);
-
+                if (awaitResult(futures.get(i), taskId, timeoutMillis, results)) {
                     canceled++;
-
-                    log.warn("task {} timed out after {} ms, canceled", taskId, timeoutMillis);
-
-                } catch (ExecutionException e) {
-                    log.error("task {} failed", taskId, e.getCause());
                 }
 
                 logActivity(executor, canceled);
@@ -127,6 +116,43 @@ public class FutureApp implements ApplicationRunner {
         logActivity(executor, canceled);
 
         return new FutureResults(results, canceled);
+
+    }
+
+    /**
+     * Waits for the task result and stores it. On timeout the task is canceled.
+     *
+     * @return true only if the task was really canceled
+     */
+    static boolean awaitResult(Future<Integer> future, int taskId, long timeoutMillis,
+                               Map<Integer, Integer> results) throws InterruptedException {
+
+        try {
+
+            try {
+                storeResult(results, taskId, future.get(timeoutMillis, TimeUnit.MILLISECONDS));
+            } catch (TimeoutException e) {
+
+                if (future.cancel(true)) {
+                    log.warn("task {} timed out after {} ms, canceled", taskId, timeoutMillis);
+                    return true;
+                }
+                storeResult(results, taskId, future.get());
+            }
+
+        } catch (ExecutionException e) {
+            log.error("task {} failed", taskId, e.getCause());
+        }
+
+        return false;
+
+    }
+
+    private static void storeResult(Map<Integer, Integer> results, int taskId, int result) {
+
+        results.put(taskId, result);
+
+        log.info("task {} result: {}", taskId, result);
 
     }
 

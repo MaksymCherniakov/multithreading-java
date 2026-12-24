@@ -51,34 +51,22 @@ public class StockMarket {
         log.info("market opened: index={}, threshold={}, brokers={}", fmt(index), fmt(indexThreshold), brokers.size());
 
         for (Broker broker : brokers) {
-            executor.execute(() -> {
-                try {
-                    startSignal.await();
-                    broker.run();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } finally {
-                    doneSignal.countDown();
-                }
-            });
+            executor.execute(
+                    new StartedTask(startSignal, doneSignal, broker)
+            );
         }
 
-        MarketEvents events = new MarketEvents(this, crisisChance);
-
-        executor.execute(() -> {
-            try {
-                startSignal.await();
-                events.run();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        });
+        executor.execute(
+                new StartedTask(startSignal, null, new MarketEvents(this, crisisChance))
+        );
 
         boolean finishedInTime;
 
         try {
+
             startSignal.countDown();
             finishedInTime = doneSignal.await(timeout.toMillis(), TimeUnit.MILLISECONDS);
+
         } finally {
             executor.shutdownNow();
         }
@@ -177,8 +165,8 @@ public class StockMarket {
 
     private Trade completed(String broker, Stock stock, Trade.Type type, int quantity, Stock.PriceChange change) {
 
-        log.info("{} {} {} x{} @ {}, price now {}", broker, type, stock.getName(), quantity,
-                fmt(change.oldPrice()), fmt(change.newPrice()));
+        log.info("{} {} {} shares of {} at {} each, price changed {} -> {}", broker, type, quantity, stock.getName(),
+                fmt(change.oldPrice()), fmt(change.oldPrice()), fmt(change.newPrice()));
 
 
         updateIndex();
@@ -187,15 +175,46 @@ public class StockMarket {
 
     }
 
-    private double averagePrice() {
+    /**
+     * Waits for the start signal, runs the task and then reports that it is done.
+     * {@code doneSignal} may be null for a task nobody waits for (the market events).
+     */
+    private static class StartedTask implements Runnable {
 
-        double totalStockPrice = 0;
+        private final CountDownLatch startSignal;
+        private final CountDownLatch doneSignal;
+        private final Runnable task;
 
-        for (Stock stock : stocks) {
-            totalStockPrice += stock.getPrice();
+        StartedTask(CountDownLatch startSignal, CountDownLatch doneSignal, Runnable task) {
+            this.startSignal = startSignal;
+            this.doneSignal  = doneSignal;
+            this.task        = task;
         }
 
-        return totalStockPrice / stocks.size();
+        @Override
+        public void run() {
+
+            try {
+                startSignal.await();
+                task.run();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                if (doneSignal != null) {
+                    doneSignal.countDown();
+                }
+            }
+
+        }
+
+    }
+
+    private double averagePrice() {
+
+        return stocks.stream()
+                .mapToDouble(Stock::getPrice)
+                .average()
+                .orElse(0);
 
     }
 

@@ -24,15 +24,15 @@ public class StockMarketApp implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(StockMarketApp.class);
 
-    private static final int BROKERS                   = 8;
+    private static final int BROKERS                    = 8;
     private static final int SHARES_PER_STOCK           = 1000;
     private static final int MAX_TRANSACTIONS           = 100;
     private static final int PROFILING_MAX_TRANSACTIONS = 1000;
 
     private static final double BROKER_BALANCE = 10_000;
 
-    private static final Duration TRADING_PERIOD = Duration.ofSeconds(10);
-    private static final Duration PROFILING_PERIOD = Duration.ofSeconds(60);
+    private static final Duration TRADING_PERIOD    = Duration.ofSeconds(10);
+    private static final Duration PROFILING_PERIOD  = Duration.ofSeconds(60);
 
     private final boolean virtualThreads;
     private final boolean addDelay;
@@ -83,13 +83,14 @@ public class StockMarketApp implements ApplicationRunner {
 
         for (Stock stock : stocks) {
             log.info("{}: price {}, available {}",
-                    stock.getName(), StockMarket.fmt(stock.getPrice()), stock.getAvailableShares());
+                    stock.getName(), StockMarket.fmt(stock.getPrice()), stock.getAvailableShares()
+            );
         }
 
         for (Broker broker : brokers) {
             log.info("{} [{}]: transactions {}, balance {}",
-                    broker.getName(), broker.getStrategy(), broker.getTransactions(),
-                    StockMarket.fmt(broker.getBalance()));
+                    broker.getName(), broker.getStrategy(), broker.getTransactions(), StockMarket.fmt(broker.getBalance())
+            );
         }
 
     }
