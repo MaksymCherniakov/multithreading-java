@@ -54,11 +54,8 @@ public class Broker implements Runnable {
         try {
 
             while (transactions < planned && System.nanoTime() < deadline && !stockMarket.isTradingSuspended()) {
-
                 trade();
-
                 Thread.sleep(strategy.pauseMillis());
-
             }
 
             log.info("{} finished: {} of {} transactions{}", name, transactions, planned, stockMarket.isTradingSuspended() ? " (trading suspended)" : "");
